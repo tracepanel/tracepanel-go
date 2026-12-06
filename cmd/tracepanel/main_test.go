@@ -75,6 +75,8 @@ func TestEachCommandRunsTheAgentOnTheProjectsTraces(t *testing.T) {
 		{[]string{"mcp"}, "mcp --dir /srv/shop/.tracepanel"},
 		{[]string{"mcp", "--values"}, "mcp --dir /srv/shop/.tracepanel --values"},
 		{[]string{"mcp", "--dir", ".tp"}, "mcp --dir .tp"},
+		{[]string{"mcp", "--apps", "--app-url", "http://127.0.0.1:8080"}, "mcp --dir /srv/shop/.tracepanel --apps --app-url http://127.0.0.1:8080"},
+		{[]string{"mcp", "install", "--apps"}, "mcp install --apps --command go run github.com/tracepanel/tracepanel-go/cmd/tracepanel mcp"},
 		{[]string{"mcp", "install", "--command", "tracepanel mcp", "--client", "all"}, "mcp install --command tracepanel mcp --client all"},
 		{[]string{"mcp", "uninstall", "--client", "cursor"}, "mcp uninstall --client cursor"},
 		{[]string{"dev", "--port", "9100"}, "--dir /srv/shop/.tracepanel --serve 127.0.0.1:9100"},

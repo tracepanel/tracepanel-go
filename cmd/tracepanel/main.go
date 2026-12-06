@@ -83,14 +83,12 @@ func run(args []string) int {
 			}
 			return agent(agentArgs)
 		}
-		if at := slices.Index(rest, "--dir"); at >= 0 && at+1 < len(rest) {
-			dir = rest[at+1]
+		// The rest as given (--values, --apps, --app-url, ...), on the project's store unless --dir names another.
+		agentArgs := []string{"mcp"}
+		if !slices.Contains(rest, "--dir") {
+			agentArgs = append(agentArgs, "--dir", dir)
 		}
-		agentArgs := []string{"mcp", "--dir", dir}
-		if slices.Contains(rest, "--values") {
-			agentArgs = append(agentArgs, "--values")
-		}
-		return agent(agentArgs)
+		return agent(append(agentArgs, rest...))
 	case "run":
 		if len(rest) > 0 && rest[0] == "--" {
 			rest = rest[1:]
