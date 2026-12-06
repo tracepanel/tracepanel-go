@@ -127,8 +127,12 @@ The same traces for an AI coding agent (Claude Code, Cursor, Codex), from the
 project's directory:
 
 ```bash
-claude mcp add --scope project tracepanel -- tracepanel mcp
+tracepanel mcp install
 ```
+
+It adds the server to the project's `.mcp.json` (Claude Code),
+`.cursor/mcp.json`, `.vscode/mcp.json` or `.codex/config.toml`, running
+`tracepanel mcp` as you ran it: `go run` or the installed command.
 
 ## Documentation
 
