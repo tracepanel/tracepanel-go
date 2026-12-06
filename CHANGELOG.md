@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- `tracepanel mcp install` sets the MCP server up for the project's coding
+  agents, running `tracepanel mcp` as it was run. `tracepanel mcp` passes
+  its flags on (`--dir`, `--apps`).
+
 ## 0.17.0 (2026-11-20)
 
 ### Changed

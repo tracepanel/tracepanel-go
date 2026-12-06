@@ -15,6 +15,9 @@
 //	dev [--port 8765] [-- COMMAND...] the agent in the foreground, with the console on http://127.0.0.1:8765/,
 //	                                  and the app with TRACEPANEL_ENABLED=1 when a command follows --
 //	mcp [--values]                    an MCP server for AI coding agents, on stdin and stdout, on the project's traces
+//	mcp install [...]                 that server set up in the project for Claude Code, Cursor, VS Code or Codex,
+//	                                  running this command as it was run (the agent's mcp install, with --command)
+//	mcp uninstall [...]               taken out again
 //	agent [ARGS...]                   the agent itself, with its own arguments (agent --help lists them)
 //	version                           this SDK's version and the agent's
 //
@@ -32,7 +35,10 @@ import (
 	"os"
 	"os/exec"
 	"os/signal"
+	"path/filepath"
+	"runtime/debug"
 	"slices"
+	"strings"
 	"sync/atomic"
 	"syscall"
 
@@ -44,7 +50,10 @@ const usage = `usage: tracepanel <command>
   run COMMAND...                     the app, recording (TRACEPANEL_ENABLED=1)
   dev [--port 8765] [-- COMMAND...]  the agent in the foreground, with the console on http://127.0.0.1:8765/,
                                      and the app, recording, when a command follows --
-  mcp [--values]                     an MCP server for AI coding agents, on stdin and stdout
+  mcp [--values] [--dir DIR]         an MCP server for AI coding agents, on stdin and stdout
+  mcp install [--client NAMES] [...] that server set up in this project for Claude Code, Cursor, VS Code or
+                                     Codex (tracepanel mcp install --help: the agent's options)
+  mcp uninstall [--client NAMES]     taken out again
   agent [ARGS...]                    the agent itself, with its own arguments (agent --help lists them)
   version                            this SDK's version and the agent's`
 
@@ -67,11 +76,19 @@ func run(args []string) int {
 	}
 	switch command {
 	case "mcp":
-		agentArgs := []string{"mcp", "--dir", dir}
-		if slices.Contains(rest, "--values") {
-			agentArgs = append(agentArgs, "--values")
+		if len(rest) > 0 && (rest[0] == "install" || rest[0] == "uninstall") {
+			agentArgs := append([]string{"mcp"}, rest...)
+			if rest[0] == "install" && !slices.Contains(rest, "--command") {
+				agentArgs = append(agentArgs, "--command", ownCommand())
+			}
+			return agent(agentArgs)
 		}
-		return agent(agentArgs)
+		// The rest as given (--values, --apps, --app-url, ...), on the project's store unless --dir names another.
+		agentArgs := []string{"mcp"}
+		if !slices.Contains(rest, "--dir") {
+			agentArgs = append(agentArgs, "--dir", dir)
+		}
+		return agent(append(agentArgs, rest...))
 	case "run":
 		if len(rest) > 0 && rest[0] == "--" {
 			rest = rest[1:]
@@ -106,6 +123,69 @@ func run(args []string) int {
 	}
 	fmt.Fprintln(stderr, usage)
 	return 2
+}
+
+// sdk is this module's path, which `go run` takes the command by.
+const sdk = "github.com/tracepanel/tracepanel-go"
+
+// ownCommand is how a coding agent runs `tracepanel mcp`: as this command was run.
+func ownCommand() string {
+	self, _ := os.Executable()
+	var version string
+	if info, ok := debug.ReadBuildInfo(); ok && info.Main.Path == sdk {
+		version = info.Main.Version
+	}
+	onPath, _ := exec.LookPath("tracepanel")
+	return mcpCommand(self, version, requiresSDK(), onPath)
+}
+
+// requiresSDK says whether the go.mod of the project here (this directory's or the nearest above) requires the SDK.
+func requiresSDK() bool {
+	dir, err := os.Getwd()
+	for err == nil {
+		if data, readErr := os.ReadFile(filepath.Join(dir, "go.mod")); readErr == nil {
+			return strings.Contains(string(data), sdk)
+		}
+		parent := filepath.Dir(dir)
+		if parent == dir {
+			break
+		}
+		dir = parent
+	}
+	return false
+}
+
+// mcpCommand is the command for `tracepanel mcp`, for this program at self, of the SDK at version, with PATH's
+// tracepanel at onPath ("" for none). Under `go run`, the same: at the version the project's go.mod requires when it
+// requires the SDK, else at this version. Else `tracepanel` when it is PATH's, else its full path.
+func mcpCommand(self, version string, requires bool, onPath string) string {
+	if strings.Contains(filepath.ToSlash(self), "/go-build") {
+		if !requires && version != "" && version != "(devel)" {
+			return "go run " + sdk + "/cmd/tracepanel@" + version + " mcp"
+		}
+		return "go run " + sdk + "/cmd/tracepanel mcp"
+	}
+	if onPath != "" && sameFile(onPath, self) {
+		return "tracepanel mcp"
+	}
+	return quote(self) + " mcp"
+}
+
+func sameFile(a, b string) bool {
+	one, err := os.Stat(a)
+	if err != nil {
+		return false
+	}
+	two, err := os.Stat(b)
+	return err == nil && os.SameFile(one, two)
+}
+
+// quote is path as one word of the agent's --command, which splits it as a shell would.
+func quote(path string) string {
+	if !strings.ContainsAny(path, " '\"\\") {
+		return path
+	}
+	return "'" + strings.ReplaceAll(path, "'", `'\''`) + "'"
 }
 
 // app is the app's command, recording: TRACEPANEL_ENABLED=1, whatever built it.

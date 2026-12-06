@@ -74,6 +74,11 @@ func TestEachCommandRunsTheAgentOnTheProjectsTraces(t *testing.T) {
 	}{
 		{[]string{"mcp"}, "mcp --dir /srv/shop/.tracepanel"},
 		{[]string{"mcp", "--values"}, "mcp --dir /srv/shop/.tracepanel --values"},
+		{[]string{"mcp", "--dir", ".tp"}, "mcp --dir .tp"},
+		{[]string{"mcp", "--apps", "--app-url", "http://127.0.0.1:8080"}, "mcp --dir /srv/shop/.tracepanel --apps --app-url http://127.0.0.1:8080"},
+		{[]string{"mcp", "install", "--apps"}, "mcp install --apps --command go run github.com/tracepanel/tracepanel-go/cmd/tracepanel mcp"},
+		{[]string{"mcp", "install", "--command", "tracepanel mcp", "--client", "all"}, "mcp install --command tracepanel mcp --client all"},
+		{[]string{"mcp", "uninstall", "--client", "cursor"}, "mcp uninstall --client cursor"},
 		{[]string{"dev", "--port", "9100"}, "--dir /srv/shop/.tracepanel --serve 127.0.0.1:9100"},
 		{[]string{"agent", "licenses"}, "licenses"},
 	}
@@ -84,6 +89,43 @@ func TestEachCommandRunsTheAgentOnTheProjectsTraces(t *testing.T) {
 		// The agent's exit code is the command's.
 		if code != 3 || strings.TrimSpace(string(got)) != c.want {
 			t.Errorf("%v: exit %d, agent ran with %q, want %q", c.args, code, got, c.want)
+		}
+	}
+}
+
+func TestMcpInstallSetsUpThisCommandAsItWasRun(t *testing.T) {
+	binary, argsFile := fakeAgent(t)
+	t.Setenv("TRACEPANEL_AGENT_BIN", binary)
+
+	code := run([]string{"mcp", "install", "--values"})
+	got, _ := os.ReadFile(argsFile)
+
+	// A test binary is go-build's, as under go run.
+	want := "mcp install --values --command go run github.com/tracepanel/tracepanel-go/cmd/tracepanel mcp"
+	if code != 3 || strings.TrimSpace(string(got)) != want {
+		t.Errorf("exit %d, agent ran with %q, want %q", code, got, want)
+	}
+
+	bin := t.TempDir()
+	installed := standIn(t, bin, "tracepanel")
+	other := standIn(t, t.TempDir(), "tracepanel")
+	spaced := filepath.Join(t.TempDir(), "my tools")
+	cases := []struct {
+		self, version string
+		requires      bool
+		onPath, want  string
+	}{
+		// go run in a project that requires the SDK: at the version its go.mod says.
+		{"/tmp/go-build123/b001/exe/tracepanel", "v0.18.0", true, "", "go run " + sdk + "/cmd/tracepanel mcp"},
+		{"/tmp/go-build123/b001/exe/tracepanel", "v0.18.0", false, "", "go run " + sdk + "/cmd/tracepanel@v0.18.0 mcp"},
+		{"/tmp/go-build123/b001/exe/tracepanel", "(devel)", false, "", "go run " + sdk + "/cmd/tracepanel mcp"},
+		{installed, "v0.18.0", true, installed, "tracepanel mcp"},
+		{installed, "v0.18.0", true, other, quote(installed) + " mcp"},
+		{spaced, "v0.18.0", true, "", "'" + spaced + "' mcp"},
+	}
+	for _, c := range cases {
+		if got := mcpCommand(c.self, c.version, c.requires, c.onPath); got != c.want {
+			t.Errorf("%+v: %q", c, got)
 		}
 	}
 }
