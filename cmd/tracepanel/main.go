@@ -78,7 +78,7 @@ func run(args []string) int {
 	case "mcp":
 		if len(rest) > 0 && (rest[0] == "install" || rest[0] == "uninstall") {
 			agentArgs := append([]string{"mcp"}, rest...)
-			if rest[0] == "install" && !slices.Contains(rest, "--command") {
+			if rest[0] == "install" && !slices.Contains(rest, "--command") && !slices.Contains(rest, "--http") {
 				agentArgs = append(agentArgs, "--command", ownCommand())
 			}
 			return agent(agentArgs)
