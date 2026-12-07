@@ -78,8 +78,16 @@ func run(args []string) int {
 	case "mcp":
 		if len(rest) > 0 && (rest[0] == "install" || rest[0] == "uninstall") {
 			agentArgs := append([]string{"mcp"}, rest...)
-			if rest[0] == "install" && !slices.Contains(rest, "--command") && !slices.Contains(rest, "--http") {
-				agentArgs = append(agentArgs, "--command", ownCommand())
+			if rest[0] == "install" {
+				own := ownCommand()
+				// --http: the console's URL in the configs, no command.
+				if !slices.Contains(rest, "--command") && !slices.Contains(rest, "--http") {
+					agentArgs = append(agentArgs, "--command", own)
+				}
+				// What the agent's hints say to run again: this command, not tracepanel-agent, which PATH may lack.
+				if !slices.Contains(rest, "--invoked-as") {
+					agentArgs = append(agentArgs, "--invoked-as", own+" install")
+				}
 			}
 			return agent(agentArgs)
 		}
