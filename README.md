@@ -72,6 +72,22 @@ go install github.com/tracepanel/tracepanel-go/cmd/tracepanel@v0.17.0
 tracepanel run ./shop
 ```
 
+## App in a container
+
+Run the agent on the host, listening beyond loopback:
+`tracepanel-agent --listen tcp:0.0.0.0:7701 --serve 0.0.0.0:7702`. It writes
+`.tracepanel/agent.token`, and takes traces from another host with that token
+only. The app reads it from `TRACEPANEL_AGENT_TOKEN` (`Config.AgentToken`),
+else from `agent.token` in a store directory mounted into the container. Pass
+it from the host's environment, never in the image or the repository:
+
+```yaml
+environment:
+  TRACEPANEL_AGENT: tcp:host.docker.internal:7701
+  TRACEPANEL_CONSOLE_URL: http://host.docker.internal:7702/
+  TRACEPANEL_AGENT_TOKEN: ${TRACEPANEL_AGENT_TOKEN:?run with TRACEPANEL_AGENT_TOKEN=$(cat .tracepanel/agent.token)}
+```
+
 ## Integrations
 
 | Library | Module |

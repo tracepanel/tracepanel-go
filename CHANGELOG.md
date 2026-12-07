@@ -7,6 +7,9 @@
 - `tracepanel mcp install` sets the MCP server up for the project's coding
   agents, running `tracepanel mcp` as it was run, or with the console's URL
   under `--http`. `tracepanel mcp` passes its flags on (`--dir`, `--apps`).
+- `TRACEPANEL_AGENT_TOKEN` (`Config.AgentToken`, else the store's
+  `agent.token`) goes in the hello, for an agent listening beyond loopback.
+  An agent's refusal is logged once, with its reason.
 
 ## 0.17.0 (2026-11-20)
 
