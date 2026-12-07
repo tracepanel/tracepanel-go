@@ -41,6 +41,8 @@ type sender struct {
 	conn    net.Conn
 	retryAt time.Time
 	warned  bool
+	// The agent's refusals already logged: each once per process, however often it refuses again.
+	refusals map[string]bool
 	// Whether the connection's hello said the app answers EXPLAIN: once it has a database, it connects again to say so.
 	saidExplain bool
 	// What the app does beyond EXPLAIN, which the hello says: request, profile, profile_all.
@@ -124,15 +126,17 @@ func (s *sender) connection() net.Conn {
 	if s.conn != nil || time.Now().Before(s.retryAt) {
 		return s.conn
 	}
-	s.conn = s.connect()
-	if s.conn == nil && s.starter.ensure() {
+	conn, refused := s.connect()
+	if conn == nil && !refused && s.starter.ensure() {
 		// None answered: one was started (once per process).
-		s.conn = s.connect()
+		conn, refused = s.connect()
 	}
+	s.conn = conn
 	if s.conn == nil {
 		s.retryAt = time.Now().Add(retryAfter)
-		// Starting one says why it couldn't; an agent named in TRACEPANEL_AGENT that doesn't answer, here.
-		if !s.warned && !autoStart() {
+		// Starting one says why it couldn't; an agent named in TRACEPANEL_AGENT that doesn't answer, here. An agent
+		// that refused said why itself.
+		if !s.warned && !refused && !autoStart() {
 			s.warned = true
 			log.Printf("tracepanel: no agent at %s: traces are dropped until it answers", agentAddress(s.config.StoreDir))
 		}
@@ -174,8 +178,9 @@ func agentAddress(storeDir string) string {
 	return strings.TrimSpace(string(addr))
 }
 
-// connect returns a connection the agent accepted, or nil; the agent's requests are read from it from then on.
-func (s *sender) connect() net.Conn {
+// connect returns a connection the agent accepted, or nil, and whether an agent answered and refused it; the
+// agent's requests are read from it from then on.
+func (s *sender) connect() (net.Conn, bool) {
 	addr := agentAddress(s.config.StoreDir)
 	var network, target string
 	if path, ok := strings.CutPrefix(addr, "unix:"); ok {
@@ -183,11 +188,11 @@ func (s *sender) connect() net.Conn {
 	} else if hostPort, ok := strings.CutPrefix(addr, "tcp:"); ok {
 		network, target = "tcp", hostPort
 	} else {
-		return nil
+		return nil, false
 	}
 	conn, err := net.DialTimeout(network, target, connectTimeout)
 	if err != nil {
-		return nil
+		return nil, false
 	}
 	_ = conn.SetDeadline(time.Now().Add(connectTimeout))
 	// The agent finds the issues with this project's limits, shows the app in the console's App tab, and asks this
@@ -198,32 +203,45 @@ func (s *sender) connect() net.Conn {
 		capabilities = append(capabilities, "explain")
 	}
 	capabilities = append(capabilities, s.capabilities...)
-	hello, _ := json.Marshal(map[string]any{
+	said := map[string]any{
 		"protocol": protocol, "max_traces": s.config.MaxTraces, "thresholds": thresholds(),
 		"service": s.config.Service, "capabilities": capabilities, "app": aboutApp(s.config),
-	})
+	}
+	// An agent listening beyond loopback takes traces from another host (the app's container) with its token only.
+	// An older agent ignores it.
+	if s.config.AgentToken != "" {
+		said["token"] = s.config.AgentToken
+	}
+	hello, _ := json.Marshal(said)
 	var answer struct {
 		OK    bool   `json:"ok"`
 		Error string `json:"error"`
 	}
 	if _, err := conn.Write(append(hello, '\n')); err != nil {
 		conn.Close()
-		return nil
+		return nil, false
 	}
 	reader := bufio.NewReader(conn)
 	line, err := reader.ReadBytes('\n')
 	if err != nil || json.Unmarshal(line, &answer) != nil || !answer.OK {
-		if answer.Error != "" {
-			log.Printf("tracepanel: the agent refused: %s", answer.Error)
-		}
 		conn.Close()
-		return nil
+		if err != nil || answer.OK {
+			return nil, false
+		}
+		if !s.refusals[answer.Error] {
+			if s.refusals == nil {
+				s.refusals = map[string]bool{}
+			}
+			s.refusals[answer.Error] = true
+			log.Printf("tracepanel: the agent at %s refused the traces: %s", addr, answer.Error)
+		}
+		return nil, true
 	}
 	_ = conn.SetDeadline(time.Time{})
 	s.saidExplain = databases
 	// What came with the answer is the start of the first request: the same reader goes on.
 	go s.serve(conn, reader)
-	return conn
+	return conn, false
 }
 
 // agentRequest is what the agent asks of the app, under the id its answer carries back.
