@@ -40,6 +40,10 @@ type Config struct {
 	// Where the agent serves the console: the badge loads from there and opens it. TRACEPANEL_CONSOLE_URL, else the
 	// address the project's agent writes (console.addr), on whatever port it got.
 	ConsoleURL string
+	// The token an agent listening beyond loopback (an app in a container, the agent on the host) takes traces
+	// with: TRACEPANEL_AGENT_TOKEN, else the agent.token file in the store directory. Use the environment variable;
+	// never commit it.
+	AgentToken string
 	// The project's store directory, where the agent keeps the traces: TRACEPANEL_DIR, else .tracepanel.
 	StoreDir string
 	// The app's module path: frames under it are the project's code. The main module's, read from the build.
@@ -184,6 +188,9 @@ func withDefaults(config Config) Config {
 	if config.StoreDir == "" {
 		config.StoreDir = envOr("TRACEPANEL_DIR", ".tracepanel")
 	}
+	if config.AgentToken == "" {
+		config.AgentToken = agentToken(config.StoreDir)
+	}
 	if config.Module == "" {
 		if info, ok := debug.ReadBuildInfo(); ok {
 			config.Module = info.Main.Path
@@ -197,6 +204,19 @@ func withDefaults(config Config) Config {
 	}
 	appModule.Store(&config.Module)
 	return config
+}
+
+// agentToken is $TRACEPANEL_AGENT_TOKEN, else the agent.token file the agent wrote in the store directory (one
+// mounted into the app's container), else "".
+func agentToken(storeDir string) string {
+	if token := strings.TrimSpace(os.Getenv("TRACEPANEL_AGENT_TOKEN")); token != "" {
+		return token
+	}
+	token, err := os.ReadFile(filepath.Join(storeDir, "agent.token"))
+	if err != nil {
+		return ""
+	}
+	return strings.TrimSpace(string(token))
 }
 
 func envOr(key, fallback string) string {

@@ -6,6 +6,7 @@ import (
 	"encoding/binary"
 	"encoding/json"
 	"io"
+	"log"
 	"net"
 	"os"
 	"path/filepath"
@@ -207,5 +208,120 @@ func TestExplainIsOfferedOnceADatabaseIsWrapped(t *testing.T) {
 
 	if !equalJSON(before, []any{}) || !equalJSON(after, []any{"explain"}) {
 		t.Fatalf("capabilities before %v, after %v", before, after)
+	}
+}
+
+// tokenSender is a sender with Config's defaults filled in, its store in a short temporary directory (a socket's
+// path is short).
+func tokenSender(t *testing.T, dir string) *sender {
+	t.Helper()
+	config := withDefaults(Config{Service: "shop", StoreDir: dir})
+	return &sender{starter: &starter{storeDir: dir}, config: config}
+}
+
+func shortTempDir(t *testing.T) string {
+	t.Helper()
+	dir, err := os.MkdirTemp("", "tp")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { os.RemoveAll(dir) })
+	return dir
+}
+
+// helloWith is the hello the sender says to a fake agent, which answers `answer`.
+func helloWith(t *testing.T, s *sender, answer string) map[string]any {
+	t.Helper()
+	dir := s.config.StoreDir
+	listener, err := net.Listen("unix", filepath.Join(dir, "agent.sock"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer listener.Close()
+	if err := os.WriteFile(filepath.Join(dir, "agent.addr"), []byte("unix:"+listener.Addr().String()), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	said := make(chan map[string]any, 1)
+	go func() {
+		conn, err := listener.Accept()
+		if err != nil {
+			said <- nil
+			return
+		}
+		defer conn.Close()
+		_ = conn.SetDeadline(time.Now().Add(5 * time.Second))
+		line, _ := bufio.NewReader(conn).ReadBytes('\n')
+		var hello map[string]any
+		_ = json.Unmarshal(line, &hello)
+		_, _ = conn.Write([]byte(answer + "\n"))
+		said <- hello
+	}()
+	s.mu.Lock()
+	if conn, _ := s.connect(); conn != nil {
+		conn.Close()
+	}
+	s.mu.Unlock()
+	return <-said
+}
+
+func TestTheHelloCarriesTheAgentTokenFromTheEnvironment(t *testing.T) {
+	t.Setenv("TRACEPANEL_AGENT", "")
+	t.Setenv("TRACEPANEL_AGENT_TOKEN", "  from-env\n")
+	dir := shortTempDir(t)
+	_ = os.WriteFile(filepath.Join(dir, "agent.token"), []byte("from-file"), 0o600)
+
+	hello := helloWith(t, tokenSender(t, dir), `{"ok": true}`)
+
+	if hello["token"] != "from-env" {
+		t.Fatalf("token %v", hello["token"])
+	}
+}
+
+func TestTheHelloCarriesTheAgentTokenFromTheStoreDirectory(t *testing.T) {
+	t.Setenv("TRACEPANEL_AGENT", "")
+	t.Setenv("TRACEPANEL_AGENT_TOKEN", "")
+	dir := shortTempDir(t)
+	_ = os.WriteFile(filepath.Join(dir, "agent.token"), []byte("from-file\n"), 0o600)
+
+	hello := helloWith(t, tokenSender(t, dir), `{"ok": true}`)
+
+	if hello["token"] != "from-file" {
+		t.Fatalf("token %v", hello["token"])
+	}
+}
+
+func TestTheHelloHasNoTokenWhenNoneIsKnown(t *testing.T) {
+	t.Setenv("TRACEPANEL_AGENT", "")
+	t.Setenv("TRACEPANEL_AGENT_TOKEN", "")
+
+	hello := helloWith(t, tokenSender(t, shortTempDir(t)), `{"ok": true}`)
+
+	if _, ok := hello["token"]; ok || hello["service"] != "shop" {
+		t.Fatalf("hello %v", hello)
+	}
+}
+
+// An agent that refuses the traces (a wrong token) says why: logged once, however often the SDK tries again.
+func TestTheAgentsRefusalIsLoggedOnce(t *testing.T) {
+	t.Setenv("TRACEPANEL_AGENT", "")
+	t.Setenv("TRACEPANEL_AGENT_TOKEN", "wrong")
+	var logged strings.Builder
+	log.SetOutput(&logged)
+	flags := log.Flags()
+	log.SetFlags(0)
+	t.Cleanup(func() { log.SetOutput(os.Stderr); log.SetFlags(flags) })
+	dir := shortTempDir(t)
+	s := tokenSender(t, dir)
+	refusal := `{"ok": false, "error": "a wrong token: set TRACEPANEL_AGENT_TOKEN to the agent's"}`
+
+	first := helloWith(t, s, refusal)
+	second := helloWith(t, s, refusal)
+
+	if first["token"] != "wrong" || second["token"] != "wrong" {
+		t.Fatalf("hellos %v, %v", first, second)
+	}
+	if want := "tracepanel: the agent at unix:" + filepath.Join(dir, "agent.sock") +
+		" refused the traces: a wrong token: set TRACEPANEL_AGENT_TOKEN to the agent's\n"; logged.String() != want {
+		t.Fatalf("logged %q", logged.String())
 	}
 }
