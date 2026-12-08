@@ -76,8 +76,11 @@ func TestEachCommandRunsTheAgentOnTheProjectsTraces(t *testing.T) {
 		{[]string{"mcp", "--values"}, "mcp --dir /srv/shop/.tracepanel --values"},
 		{[]string{"mcp", "--dir", ".tp"}, "mcp --dir .tp"},
 		{[]string{"mcp", "--apps", "--app-url", "http://127.0.0.1:8080"}, "mcp --dir /srv/shop/.tracepanel --apps --app-url http://127.0.0.1:8080"},
-		{[]string{"mcp", "install", "--apps"}, "mcp install --apps --command go run github.com/tracepanel/tracepanel-go/cmd/tracepanel mcp"},
-		{[]string{"mcp", "install", "--command", "tracepanel mcp", "--client", "all"}, "mcp install --command tracepanel mcp --client all"},
+		{[]string{"mcp", "install", "--apps"}, "mcp install --apps --command go run github.com/tracepanel/tracepanel-go/cmd/tracepanel mcp --invoked-as go run github.com/tracepanel/tracepanel-go/cmd/tracepanel mcp install"},
+		{[]string{"mcp", "install", "--command", "tracepanel mcp", "--client", "all"}, "mcp install --command tracepanel mcp --client all --invoked-as go run github.com/tracepanel/tracepanel-go/cmd/tracepanel mcp install"},
+		// --http: the console's URL in the configs, no command.
+		{[]string{"mcp", "install", "--http"}, "mcp install --http --invoked-as go run github.com/tracepanel/tracepanel-go/cmd/tracepanel mcp install"},
+		{[]string{"mcp", "install", "--invoked-as", "tp"}, "mcp install --invoked-as tp --command go run github.com/tracepanel/tracepanel-go/cmd/tracepanel mcp"},
 		{[]string{"mcp", "uninstall", "--client", "cursor"}, "mcp uninstall --client cursor"},
 		{[]string{"dev", "--port", "9100"}, "--dir /srv/shop/.tracepanel --serve 127.0.0.1:9100"},
 		{[]string{"agent", "licenses"}, "licenses"},
@@ -101,7 +104,7 @@ func TestMcpInstallSetsUpThisCommandAsItWasRun(t *testing.T) {
 	got, _ := os.ReadFile(argsFile)
 
 	// A test binary is go-build's, as under go run.
-	want := "mcp install --values --command go run github.com/tracepanel/tracepanel-go/cmd/tracepanel mcp"
+	want := "mcp install --values --command go run github.com/tracepanel/tracepanel-go/cmd/tracepanel mcp --invoked-as go run github.com/tracepanel/tracepanel-go/cmd/tracepanel mcp install"
 	if code != 3 || strings.TrimSpace(string(got)) != want {
 		t.Errorf("exit %d, agent ran with %q, want %q", code, got, want)
 	}
