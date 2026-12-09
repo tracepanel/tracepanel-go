@@ -14,10 +14,13 @@
 //	run COMMAND...                    the app, recording: TRACEPANEL_ENABLED=1 for it (go run records anyway)
 //	dev [--port 8765] [-- COMMAND...] the agent in the foreground, with the console on http://127.0.0.1:8765/,
 //	                                  and the app with TRACEPANEL_ENABLED=1 when a command follows --
-//	mcp [--values]                    an MCP server for AI coding agents, on stdin and stdout, on the project's traces
-//	mcp install [...]                 that server set up in the project for Claude Code, Cursor, VS Code or Codex,
+//	mcp [--values] [--apps] [--app-url URL] [--dir DIR]
+//	                                  an MCP server for AI coding agents, on stdin and stdout, on the project's traces
+//	mcp install [--client NAMES] [--http] [...]
+//	                                  that server set up in the project for Claude Code, Cursor, VS Code or Codex,
 //	                                  running this command as it was run (the agent's mcp install, with --command)
-//	mcp uninstall [...]               taken out again
+//	mcp uninstall [--client NAMES] [--no-instructions]
+//	                                  taken out again
 //	agent [ARGS...]                   the agent itself, with its own arguments (agent --help lists them)
 //	version                           this SDK's version and the agent's
 //
@@ -50,10 +53,13 @@ const usage = `usage: tracepanel <command>
   run COMMAND...                     the app, recording (TRACEPANEL_ENABLED=1)
   dev [--port 8765] [-- COMMAND...]  the agent in the foreground, with the console on http://127.0.0.1:8765/,
                                      and the app, recording, when a command follows --
-  mcp [--values] [--dir DIR]         an MCP server for AI coding agents, on stdin and stdout
-  mcp install [--client NAMES] [...] that server set up in this project for Claude Code, Cursor, VS Code or
+  mcp [--values] [--apps] [--app-url URL] [--dir DIR]
+                                     an MCP server for AI coding agents, on stdin and stdout
+  mcp install [--client NAMES] [--http] [...]
+                                     that server set up in this project for Claude Code, Cursor, VS Code or
                                      Codex (tracepanel mcp install --help: the agent's options)
-  mcp uninstall [--client NAMES]     taken out again
+  mcp uninstall [--client NAMES] [--no-instructions]
+                                     taken out again
   agent [ARGS...]                    the agent itself, with its own arguments (agent --help lists them)
   version                            this SDK's version and the agent's`
 
