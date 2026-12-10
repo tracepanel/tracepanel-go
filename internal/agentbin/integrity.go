@@ -4,23 +4,23 @@ package agentbin
 
 // Version is the agent these checksums are of, the one the SDK downloads: AgentVersion once go generate ran
 // for it.
-const Version = "0.17.0"
+const Version = "0.18.0"
 
 // checksums are the SHA-512 of each platform's agent binary, which a download (and the cached copy) must match.
 var checksums = map[string]string{
-	"darwin-arm64":      "sha512-OHVM06kKyQh3SYMuJpUx/Xry1NMEj87WOuoZ+rURlMx9OYS6zyl66CxdQbvHGeaXlbjt+9f43d9Vy76uhJKX6A==",
-	"darwin-x64":        "sha512-ABywPGO2Aew3Mg841n/RWjQT4WHqtml3hFRZiWRX77Xx6lp8Jm84X4YzSepgKn71eN6lBVYZoEWkHGBk2LF78g==",
-	"linux-x64-gnu":     "sha512-qc3ny3I1uHvTMVAXJcPeMaoUZ0vcV19uWgy44zZpmxzcx0IRD0w/VGBvaM2oe/sm7w0xBQsfUlLi12BFtC62nw==",
-	"linux-arm64-gnu":   "sha512-CefvK1Ns43d31dv/PSFiZIFp6WpGhoT2qD+B6DGJnS5xbz2GTKIei0AAhhd3FrdtefbHMDoKS7rUm+GVMNQ9bw==",
-	"linux-ia32-gnu":    "sha512-Ndmq3JCxShoktRxr26pVnYcsG55h52SjO6JhSbHwU8diHeJhVH7CWGNbcx4ZrOpYL9XZs0bVbjk3jSBSUPoE7A==",
-	"linux-ppc64-gnu":   "sha512-xBdUuOhuTAd+Pw+VTlxBS1mueC5QD/SFcxo4kt9oXvrMcdgvmP8WjIN3uvJm9eSCkwyh5aUp+7ABmmiJvELd7g==",
-	"linux-s390x-gnu":   "sha512-YlAmojAwMjv7BNiTmGg/MCY7zWc+XE2V1YblQTTtHJ9aILteQxivruTF0tooNfNlPWAcGYVSgwQZjPKNuCgZGw==",
-	"linux-riscv64-gnu": "sha512-c/OkccNtIPhrHXBfD/uPJcjHGTpX3gGS1fbrR4cnIS59H+cJJ/jw5HppmfCly8eVERfejaV3mG6CQD/eUAlPYw==",
-	"linux-x64-musl":    "sha512-wHDpw3HFVDodnttS6Uirtc4uE0hB36PS8LhCqsoSL7dpdv+3KEqruPH2GLE7PGNfw3Uj4iLyGeTYftxkgSsGdA==",
-	"linux-arm64-musl":  "sha512-QdT5l0FfZ8kh8LPpeTQNmoPAFLLp/zk+PTyEwLsySMvgst+8hGOCorYWSgPQtxuBBLvTwTSAxTZskY1v9UZ72g==",
-	"linux-ia32-musl":   "sha512-G4P+OgcEdb1f1JC+hnuxc4vvsdMzsBLFHmlJgEH7gg4jw8yyDOfaGMXiPR/dfIpsxue6o6KH6XSkbBOFvlemIA==",
-	"linux-arm":         "sha512-purVZKmMJWS0if0DHuuB0c8/dxHWigXXdFneP1lM64Ozp55A7NOTdzvHcdV5FQlegN7Y6rwjmVno6IOAEdqXLA==",
-	"win32-x64":         "sha512-FsHkXvPsKDoa1uqrX9DgwbGUK5o+tGP76CT/oH5/TmYyAiNDmPUXv5/50AfahBBCAAybm6dQX6kGHnaFaHPSvQ==",
-	"win32-ia32":        "sha512-byU3CkGzw+Dpl0gJIufZcobYvau0GjQ4sEnEy71not1TXgKhShIALVqE5RxZ7QGrQKhkyoTbl+9gxrMkOgW+mg==",
-	"win32-arm64":       "sha512-2O+jBiwKoxxqNUMaxn41E+j3zt3+amBDhiJtHCZa7ZmSPZuOckDhpGRyoL46bQeP/VT1e3SphuLjTqIgmeNvVA==",
+	"darwin-arm64":      "sha512-GS6FQr5eIF8drVJi3ZKtKm+/+InVVzzU9yoc3cpaPBy64SesBO4lclcjNiq2x5TVXFNpOCk0XLaRNyDalioXVw==",
+	"darwin-x64":        "sha512-SxEU6rB+aWNVb8u5m3nN/yjs94pXz1DaMaYeqivuE8bBm9ITf7sqNEKEmHgp9uGiBj+RuDIfKzMJBzQteg1tkQ==",
+	"linux-x64-gnu":     "sha512-kQ/eVTZ8s6KlZXKsNQDF0PdYmake4WHksi9jpC8BQSAHj2Fn6Bj47VYKIPB9enrkzyQY+CTI7r+i4ovbCRMOiA==",
+	"linux-arm64-gnu":   "sha512-13W0guIzuIMWyxrrBjDnI1EM4uhErVuqGA7LcCRysCEQRHTa4jYPMT9lMVcyHR8t1fTDag6GEq2UDJlQmkcMfg==",
+	"linux-ia32-gnu":    "sha512-XmXs8MapVKygrk4FLbwrOrxBUotaJObt2m9lsUIGhk3c/HZ/22hbecHFXn2VIZJeqlcUVvsMet4/oY5m/xwSXQ==",
+	"linux-ppc64-gnu":   "sha512-z8j47jhjhDXzMH4MDHVcEADPY2VE5w9np4/jDJ4eO+9NRDqtyXsUs5FhEODGaTeob8JxiJQFiJWNpeVgk7UcVg==",
+	"linux-s390x-gnu":   "sha512-CfEJUD7ifL5Wa/sHDJlBZo1n7zvxmyqPSn7yqWVO1HGwPWTwoa1MBGHUc2DyONLGn9gGlvMIEte3c4LG+u8z0g==",
+	"linux-riscv64-gnu": "sha512-748aTvURqrZkOat0//naqmwdg9fkKIVk/Y0HGuFWYYbtpv14F6eF73+ZI8N/uFmrKaZ3f2RjjLEk9siCybLksw==",
+	"linux-x64-musl":    "sha512-E5RMAPr0M+8JVpFhkYaHsMrrxc9x4on7yC+tIalGYrV4DVPyPPXbEwAozu5lkWOQhg3w5B2S3b1UxiNeAm3DOw==",
+	"linux-arm64-musl":  "sha512-xvyGAT4s7KUF8JcVSfrAESm1m8nKkdhZFV17+ahIA62Ka6J/2VyOdGZTmOQkkVu9a4W2apxH6f6dvMPtSRRnPg==",
+	"linux-ia32-musl":   "sha512-OW7916Q5/L3haIA8WHsyqFYNOlxPc/fmyQRA5Fu3jbACuVLs3VczeemxHZ1gkpkxz/Ov37PEdNb6hi1or0B0iQ==",
+	"linux-arm":         "sha512-ICSLXVMTwFWMjAR6JAJEodoq9fo3+I9xnwiq4AqR24KiQ8kym3GnWKZqzGafkpIH0Q0W0DP4s48UipCVNAdlIw==",
+	"win32-x64":         "sha512-VyQ4WZK/iWTOKjlj/5UM+z4biWhIt8CS34e5ldiGX4XR06qp6Aim0xt1HpKYQmF+0B8lhRwThZxsvEKMCqN60w==",
+	"win32-ia32":        "sha512-8KGNGo22C4xekyC32ME8bgq/Srng6Fox5TI6HmLTm0KKr2a25jLZnlUkhbQnwGaNJwHIBAR6E8qwJb4Fa/NyMw==",
+	"win32-arm64":       "sha512-vHX+PwOvsZLQsdRstxYWLqYNIY2MFGH8SgTVt+eCiJpwvy+sG0z3q7Re3/R2jWm1MIu1NlJfy0CM2SkMTRUu5Q==",
 }

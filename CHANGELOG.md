@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.18.0 (2026-12-10)
 
 ### Added
 
@@ -10,6 +10,12 @@
 - `TRACEPANEL_AGENT_TOKEN` (`Config.AgentToken`, else the store's
   `agent.token`) goes in the hello, for an agent listening beyond loopback.
   An agent's refusal is logged once, with its reason.
+
+### Changed
+
+- Runs `tracepanel-agent` 0.18.0: MCP calls the app, checks it against
+  budgets and a baseline, and writes before and after reports. The console
+  has an Agent page with each MCP session's calls.
 
 ## 0.17.0 (2026-11-20)
 
